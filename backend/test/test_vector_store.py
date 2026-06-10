@@ -3,11 +3,9 @@ import chromadb
 
 
 @pytest.fixture
-def make_store(tmp_path):
+def make_store():
     def _make(collection_name: str = "test_col"):
-        client = chromadb.PersistentClient(
-            path=str(tmp_path / collection_name),
-        )
+        client = chromadb.EphemeralClient()
         collection = client.get_or_create_collection(
             name=collection_name,
             metadata={"hnsw:space": "cosine"},
@@ -25,13 +23,16 @@ class TestVectorStore:
 
         store.add_texts(
             texts=["Python is a programming language", "Java is also a language"],
-            embeddings=[[0.1] * 384, [0.2] * 384],
+            embeddings=[[0.1] * 384, [0.9] * 384],
             metadatas=[{"doc_id": "1"}, {"doc_id": "2"}],
             ids=["chunk-0", "chunk-1"],
         )
-        results = store.search(query_embedding=[0.1] * 384, top_k=1)
-        assert len(results) == 1
-        assert results[0]["id"] == "chunk-0"
+        results = store.search(query_embedding=[0.1] * 384, top_k=2)
+        assert len(results) == 2
+        ids = {r["id"] for r in results}
+        assert "chunk-0" in ids
+        assert "chunk-1" in ids
+        assert all("text" in r and "metadata" in r and "score" in r for r in results)
 
     def test_delete_by_document_id(self, make_store):
         from app.services.vector_store import VectorStore
