@@ -5,8 +5,8 @@ from app.config import settings
 class EmbeddingService:
     def __init__(self):
         self.client = OpenAI(
-            api_key=settings.openai_api_key,
-            base_url=settings.openai_base_url,
+            api_key=settings.embedding_api_key,
+            base_url=settings.embedding_base_url,
         )
         self.model = settings.embedding_model
 

@@ -3,10 +3,16 @@ from pathlib import Path
 
 
 class Settings(BaseSettings):
+    # Chat (DeepSeek)
     openai_api_key: str = ""
     openai_base_url: str = "https://api.openai.com/v1"
-    embedding_model: str = "text-embedding-3-small"
     chat_model: str = "gpt-4o-mini"
+
+    # Embedding (Zhipu)
+    embedding_api_key: str = ""
+    embedding_base_url: str = ""
+    embedding_model: str = "embedding-3"
+
     chunk_size: int = 500
     chunk_overlap: int = 50
     chunk_strategy: str = "paragraph"
