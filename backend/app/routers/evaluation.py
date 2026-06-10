@@ -1,14 +1,14 @@
 from fastapi import APIRouter
 from app.models.schemas import EvaluationRequest, EvaluationResponse, EvaluationMetrics
 from app.evaluation.ragas_eval import evaluate
-from app.services.rag_pipeline import RAGPipeline
+from app.services.rag_pipeline import get_rag_pipeline
 
 router = APIRouter(prefix="/api/evaluation", tags=["evaluation"])
 
 
 @router.post("/", response_model=EvaluationResponse)
 def run_evaluation(request: EvaluationRequest):
-    pipeline = RAGPipeline()
+    pipeline = get_rag_pipeline()
     result = evaluate(
         questions=request.questions,
         ground_truths=request.ground_truths,

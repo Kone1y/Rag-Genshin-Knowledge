@@ -46,13 +46,13 @@ class VectorStore:
         return items
 
     def delete_by_document_id(self, document_id: str):
-        self.collection.delete(where={"doc_id": document_id})
+        self.collection.delete(where={"document_id": document_id})
 
     def list_documents(self) -> list[dict]:
         all_data = self.collection.get()
         doc_map = {}
         for meta in all_data["metadatas"]:
-            doc_id = meta.get("doc_id", "")
+            doc_id = meta.get("document_id", "")
             if doc_id not in doc_map:
                 doc_map[doc_id] = {
                     "document_id": doc_id,

@@ -1,14 +1,14 @@
 import uuid
 from fastapi import APIRouter
 from app.models.schemas import ChatRequest, ChatResponse, SourceRef
-from app.services.rag_pipeline import RAGPipeline
+from app.services.rag_pipeline import get_rag_pipeline
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
 
 
 @router.post("/", response_model=ChatResponse)
 def chat(request: ChatRequest):
-    pipeline = RAGPipeline()
+    pipeline = get_rag_pipeline()
     conversation_id = request.conversation_id or str(uuid.uuid4())[:8]
     answer, sources_raw = pipeline.answer(
         question=request.question,

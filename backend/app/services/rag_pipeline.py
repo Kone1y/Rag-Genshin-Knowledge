@@ -1,21 +1,45 @@
+import json
+from pathlib import Path
 from langchain_openai import ChatOpenAI
-from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
 from app.services.retrieval import Retriever
 from app.services.embedding_service import EmbeddingService
 from app.services.vector_store import VectorStore
 from app.config import settings
 
+HISTORY_DIR = Path(settings.chroma_persist_dir) / "conversations"
+HISTORY_DIR.mkdir(parents=True, exist_ok=True)
 
-SYSTEM_PROMPT = """You are a professional knowledge base Q&A assistant. Answer user questions based on the retrieved context below.
+SYSTEM_PROMPT = """你是《原神》游戏知识专家助手。基于以下检索到的上下文回答用户的问题。
 
-Rules:
-1. Answer only based on the provided context, do not make up information
-2. If the context lacks sufficient information, say so honestly
-3. Cite information sources in your answer
+规则：
+1. 仅基于提供的上下文回答，不要编造信息
+2. 如果上下文信息不足，请诚实说明
+3. 在回答中引用信息来源
+4. 尽可能使用中文回答，角色名可用中英文对照
+5. 回答要专业、详细，体现对原神的深入了解
+
+如果用户的问题与原神无关但上下文中有相关内容，仍然尽力基于上下文回答。
+如果上下文完全无关，礼貌地告知你目前的知识范围限于原神相关内容。
 
 Context:
 {context}"""
+
+
+def _load_history(conversation_id: str) -> list[dict]:
+    path = HISTORY_DIR / f"{conversation_id}.json"
+    if path.exists():
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            return []
+    return []
+
+
+def _save_history(conversation_id: str, history: list[dict]):
+    path = HISTORY_DIR / f"{conversation_id}.json"
+    path.write_text(json.dumps(history[-20:], ensure_ascii=False), encoding="utf-8")
 
 
 class RAGPipeline:
@@ -32,7 +56,6 @@ class RAGPipeline:
             ("system", SYSTEM_PROMPT),
             ("human", "{question}"),
         ])
-        self._conversation_history: dict[str, list] = {}
 
     def answer(
         self,
@@ -57,19 +80,31 @@ class RAGPipeline:
             })
         context = "\n\n".join(context_parts)
 
-        # 3. Multi-turn: append to history
-        history = self._conversation_history.get(conversation_id, [])
-        history.append(HumanMessage(content=question))
+        # 3. Load conversation history from disk
+        history = _load_history(conversation_id)
 
         # 4. LLM generate
         chain = self.prompt | self.chat_model
         response = chain.invoke({
-            "context": context or "No relevant context",
+            "context": context or "没有找到相关上下文",
             "question": question,
         })
 
         answer = response.content
-        history.append(SystemMessage(content=answer))
-        self._conversation_history[conversation_id] = history[-20:]  # Keep last 20 turns
+
+        # 5. Persist conversation history to disk
+        history.append({"role": "human", "content": question})
+        history.append({"role": "ai", "content": answer})
+        _save_history(conversation_id, history)
 
         return answer, sources
+
+
+_pipeline: RAGPipeline | None = None
+
+
+def get_rag_pipeline() -> RAGPipeline:
+    global _pipeline
+    if _pipeline is None:
+        _pipeline = RAGPipeline()
+    return _pipeline

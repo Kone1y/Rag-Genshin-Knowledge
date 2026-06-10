@@ -24,7 +24,7 @@ class TestVectorStore:
         store.add_texts(
             texts=["Python is a programming language", "Java is also a language"],
             embeddings=[[0.1] * 384, [0.9] * 384],
-            metadatas=[{"doc_id": "1"}, {"doc_id": "2"}],
+            metadatas=[{"document_id": "1"}, {"document_id": "2"}],
             ids=["chunk-0", "chunk-1"],
         )
         results = store.search(query_embedding=[0.1] * 384, top_k=2)
@@ -43,7 +43,7 @@ class TestVectorStore:
         store.add_texts(
             texts=["doc a content"],
             embeddings=[[0.1] * 384],
-            metadatas=[{"doc_id": "doc-a"}],
+            metadatas=[{"document_id": "doc-a"}],
             ids=["a-0"],
         )
         store.delete_by_document_id("doc-a")
@@ -59,7 +59,7 @@ class TestVectorStore:
         store.add_texts(
             texts=["text1", "text2"],
             embeddings=[[0.1] * 384, [0.2] * 384],
-            metadatas=[{"doc_id": "doc-1", "filename": "a.pdf"}, {"doc_id": "doc-1", "filename": "a.pdf"}],
+            metadatas=[{"document_id": "doc-1", "filename": "a.pdf"}, {"document_id": "doc-1", "filename": "a.pdf"}],
             ids=["x-0", "x-1"],
         )
         docs = store.list_documents()

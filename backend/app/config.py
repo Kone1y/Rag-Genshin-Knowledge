@@ -1,6 +1,8 @@
 from pydantic_settings import BaseSettings
 from pathlib import Path
 
+_ROOT = Path(__file__).resolve().parent.parent.parent
+
 
 class Settings(BaseSettings):
     # Chat (DeepSeek)
@@ -24,7 +26,7 @@ class Settings(BaseSettings):
         return Path(self.chroma_persist_dir)
 
     class Config:
-        env_file = ".env"
+        env_file = str(_ROOT / ".env")
         env_file_encoding = "utf-8"
 
 

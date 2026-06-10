@@ -1,14 +1,17 @@
-from ragas import evaluate as ragas_evaluate
-from ragas.metrics import (
-    context_precision,
-    context_recall,
-    faithfulness,
-    answer_relevancy,
-)
-from datasets import Dataset
+def _import_ragas():
+    from ragas import evaluate as ragas_evaluate
+    from ragas.metrics import (
+        context_precision,
+        context_recall,
+        faithfulness,
+        answer_relevancy,
+    )
+    from datasets import Dataset
+    return ragas_evaluate, [context_precision, context_recall, faithfulness, answer_relevancy], Dataset
 
 
 def evaluate_single(question: str, ground_truth: str, rag_pipeline) -> dict:
+    ragas_evaluate, metrics, Dataset = _import_ragas()
     answer, sources = rag_pipeline.answer(question)
     contexts = [s["content"] for s in sources]
 
@@ -21,7 +24,7 @@ def evaluate_single(question: str, ground_truth: str, rag_pipeline) -> dict:
 
     results = ragas_evaluate(
         dataset=dataset,
-        metrics=[context_precision, context_recall, faithfulness, answer_relevancy],
+        metrics=metrics,
     )
 
     return {
